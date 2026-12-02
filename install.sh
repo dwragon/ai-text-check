@@ -10,7 +10,13 @@ command -v python3 >/dev/null || { echo "Нужен Python 3.10+ (python3)."; ex
 mkdir -p "$ROOT"
 [ -d "$ROOT/venv" ] || python3 -m venv "$ROOT/venv"
 "$ROOT/venv/bin/pip" install --upgrade pip
-"$ROOT/venv/bin/pip" install torch transformers huggingface_hub python-docx
+if [ "$(uname)" = "Linux" ] && ! command -v nvidia-smi >/dev/null; then
+  echo "NVIDIA GPU не найдена - ставлю версию torch для процессора."
+  "$ROOT/venv/bin/pip" install torch --index-url https://download.pytorch.org/whl/cpu
+else
+  "$ROOT/venv/bin/pip" install torch
+fi
+"$ROOT/venv/bin/pip" install transformers huggingface_hub python-docx
 
 cp "$HERE/ai_report.py" "$ROOT/ai_report.py"
 

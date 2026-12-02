@@ -25,11 +25,17 @@ $Pip = Join-Path $Venv "Scripts\pip.exe"
 $Python = Join-Path $Venv "Scripts\python.exe"
 & $Python -m pip install --upgrade pip
 
-# 3. PyTorch with CUDA (RTX 4070 Ti); fall back to CPU build
-& $Pip install torch --index-url https://download.pytorch.org/whl/cu124
-if ($LASTEXITCODE -ne 0) {
-    Write-Warning "CUDA build failed, installing default (CPU) torch."
-    & $Pip install torch
+# 3. PyTorch: CUDA build if an NVIDIA GPU is present, otherwise the (much smaller) CPU build
+if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+    Write-Host "NVIDIA GPU detected - installing CUDA build of torch."
+    & $Pip install torch --index-url https://download.pytorch.org/whl/cu124
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "CUDA build failed, installing CPU torch."
+        & $Pip install torch --index-url https://download.pytorch.org/whl/cpu
+    }
+} else {
+    Write-Host "No NVIDIA GPU detected - installing CPU build of torch (script will run on CPU)."
+    & $Pip install torch --index-url https://download.pytorch.org/whl/cpu
 }
 
 # 4. ai-detect repository
